@@ -1,0 +1,14 @@
+{
+  "hosting": {
+    "site": "expiry-guardian-b2fe2",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "task.md",
+      "implementation_plan.md",
+      "walkthrough.md"
+    ]
+  }
+}

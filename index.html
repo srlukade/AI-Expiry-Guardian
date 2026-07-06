@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Expiry Guardian - Smart Expiry Tracking & Waste Reduction Dashboard</title>
+  <meta name="description" content="AI Expiry Guardian helps you track food and medicine expiry dates, scans labels using OCR, generates smart recipes, suggests donations, and predicts consumption patterns to reduce waste.">
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+  <!-- Tesseract.js for client-side OCR -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <!-- Background Glows -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+  <div class="bg-glow bg-glow-3"></div>
+
+  <!-- Notification Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M12 8v4"/>
+          <path d="M12 16h.01"/>
+        </svg>
+        <span class="logo-text">ExpiryGuardian</span>
+      </div>
+
+      <nav class="sidebar-menu">
+        <button class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="nav-icon">
+            <rect x="3" y="3" width="7" height="9" rx="1" />
+            <rect x="14" y="3" width="7" height="5" rx="1" />
+            <rect x="14" y="12" width="7" height="9" rx="1" />
+            <rect x="3" y="16" width="7" height="5" rx="1" />
+          </svg>
+          Dashboard
+        </button>
+
+        <button class="nav-item" data-view="inventory">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="nav-icon">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+          Inventory
+          <span class="badge badge-cyan" id="inventory-count-badge">0</span>
+        </button>
+
+        <button class="nav-item btn-scanner-nav" data-view="scanner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="nav-icon neon-pulse-icon">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          Smart Scanner
+        </button>
+
+        <button class="nav-item" data-view="ai-kitchen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="nav-icon">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+          AI Recipes & Safety
+        </button>
+
+        <button class="nav-item" data-view="donations">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="nav-icon">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+          Donations
+        </button>
+
+        <button class="nav-item" data-view="analytics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="nav-icon">
+            <path d="M18 20V10M12 20V4M6 20v-6"/>
+          </svg>
+          Analytics
+        </button>
+
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="nav-icon">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="api-status-card">
+          <div class="api-status-header">
+            <span class="status-indicator-dot" id="api-status-dot"></span>
+            <span class="status-label" id="api-status-label">Local OCR Mode</span>
+          </div>
+          <p class="status-desc">Provide Gemini Key in settings for vision intelligence scanning.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Header -->
+      <header class="main-header">
+        <div class="header-info">
+          <h1 id="view-title">Dashboard Overview</h1>
+          <p id="view-subtitle" class="text-secondary">Tracking food and medicine shelf-life</p>
+        </div>
+        <div class="header-actions">
+          <div class="current-datetime">
+            <span id="live-time">16:10</span>
+            <span id="live-date">July 6, 2026</span>
+          </div>
+          <button class="btn btn-primary btn-icon-text" id="quick-add-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="btn-svg">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add Product
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW: DASHBOARD -->
+      <section id="view-dashboard" class="content-view active">
+        <!-- Dashboard Statistics Grid -->
+        <div class="stats-grid">
+          <div class="card stat-card glow-cyan">
+            <div class="stat-icon-wrapper text-cyan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+              </svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Total Inventory Items</span>
+              <h2 class="stat-value" id="stat-total-items">0</h2>
+              <span class="stat-subtext" id="stat-food-med-breakdown">0 Food • 0 Medicine</span>
+            </div>
+          </div>
+
+          <div class="card stat-card glow-amber warning-pulse-border">
+            <div class="stat-icon-wrapper text-amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Expiring Soon (&lt; 7 Days)</span>
+              <h2 class="stat-value" id="stat-expiring-soon">0</h2>
+              <span class="stat-subtext" id="stat-warning-items-desc">No immediate threats</span>
+            </div>
+          </div>
+
+          <div class="card stat-card glow-rose">
+            <div class="stat-icon-wrapper text-rose">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="15" y1="9" x2="9" y2="15"/>
+                <line x1="9" y1="9" x2="15" y2="15"/>
+              </svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Expired Items</span>
+              <h2 class="stat-value" id="stat-expired">0</h2>
+              <span class="stat-subtext text-rose" id="stat-expired-desc">Requires disposal/recycle</span>
+            </div>
+          </div>
+
+          <div class="card stat-card glow-purple">
+            <div class="stat-icon-wrapper text-purple">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+              </svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Waste Prevented</span>
+              <h2 class="stat-value" id="stat-waste-prevented">0%</h2>
+              <span class="stat-subtext" id="stat-saved-count">0 items consumed or donated</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashboard Layout Grid -->
+        <div class="dashboard-layout">
+          <!-- Left: Urgent attention list -->
+          <div class="dashboard-col card col-urgent">
+            <div class="card-header">
+              <h3>Urgent Action Items</h3>
+              <span class="badge badge-rose" id="urgent-badge">0 Alerts</span>
+            </div>
+            <div class="urgent-list" id="urgent-list-container">
+              <!-- Dynamically populated urgent items -->
+              <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="empty-icon">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+                <p>Everything is secure. No items are expiring soon!</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Smart Summary, Tips and Fast Scan Shortcut -->
+          <div class="dashboard-col col-right">
+            <!-- Scan Shortcut Card -->
+            <div class="card scan-shortcut-card">
+              <div class="glow-border-cover"></div>
+              <div class="card-body">
+                <h3>Instantly Scan Item</h3>
+                <p class="text-secondary text-small">Scan receipts, barcodes, or medicine strips using AI OCR to populate details automatically.</p>
+                <div class="shortcut-actions">
+                  <button class="btn btn-cyan btn-glow" id="dashboard-scan-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-svg">
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                      <path d="M7 21V17H17V21M7 3V7H17V3"/>
+                    </svg>
+                    Open Camera Scanner
+                  </button>
+                  <button class="btn btn-secondary" id="load-demodata-btn">
+                    Load Mock Data
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Health Summary / Stats Chart Mock -->
+            <div class="card health-summary-card">
+              <h3>Shelf-Life Health Score</h3>
+              <div class="health-gauge-container">
+                <div class="radial-gauge">
+                  <svg class="gauge-svg" viewBox="0 0 120 120">
+                    <circle class="gauge-bg" cx="60" cy="60" r="50" />
+                    <circle class="gauge-fill" id="health-gauge-fill" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314" />
+                  </svg>
+                  <div class="gauge-text">
+                    <span class="gauge-percentage" id="health-score-value">100%</span>
+                    <span class="gauge-label">Excellent</span>
+                  </div>
+                </div>
+                <div class="gauge-legend">
+                  <div class="legend-item"><span class="bullet bg-cyan"></span> Safe (Shelf life > 7 days)</div>
+                  <div class="legend-item"><span class="bullet bg-amber"></span> Expiring Soon (3 - 7 days)</div>
+                  <div class="legend-item"><span class="bullet bg-rose"></span> Critical / Expired (&lt; 3 days)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: INVENTORY -->
+      <section id="view-inventory" class="content-view">
+        <!-- Filters Toolbar -->
+        <div class="toolbar card">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="search-icon">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" id="inventory-search" placeholder="Search product name, category, brand...">
+          </div>
+          <div class="filters-group">
+            <select id="filter-category" class="select-input">
+              <option value="all">All Categories</option>
+              <option value="Food">Foods Only</option>
+              <option value="Medicine">Medicines Only</option>
+            </select>
+            <select id="filter-status" class="select-input">
+              <option value="all">All Statuses</option>
+              <option value="safe">Safe (Green)</option>
+              <option value="warning">Expiring Soon (Amber)</option>
+              <option value="expired">Expired (Rose)</option>
+            </select>
+            <select id="sort-items" class="select-input">
+              <option value="expiry-asc">Expiry: Sooner First</option>
+              <option value="expiry-desc">Expiry: Later First</option>
+              <option value="name-asc">Name: A-Z</option>
+              <option value="quantity-desc">Quantity: High-Low</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Inventory List Grid -->
+        <div class="inventory-grid" id="inventory-grid-container">
+          <!-- Dynamically populated inventory -->
+        </div>
+      </section>
+
+      <!-- VIEW: SCANNER -->
+      <section id="view-scanner" class="content-view">
+        <div class="scanner-layout">
+          <!-- Left Panel: Video Camera / Image Upload Zone -->
+          <div class="scanner-left card">
+            <div class="scanner-header-bar">
+              <span class="panel-tag">Capture Device</span>
+              <div class="input-tabs">
+                <button class="input-tab active" id="tab-scan-upload">Upload Label</button>
+                <button class="input-tab" id="tab-scan-camera">Live Camera</button>
+              </div>
+            </div>
+
+            <!-- Upload Zone -->
+            <div class="upload-zone" id="drag-drop-zone">
+              <input type="file" id="scanner-file-input" accept="image/*" style="display:none">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="upload-icon">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+              </svg>
+              <h4>Drag & drop an image here</h4>
+              <p class="text-secondary text-small">Supports PNG, JPG, JPEG labels, receipt scans, or medicine foils</p>
+              <button class="btn btn-secondary" id="browse-btn">Browse Files</button>
+            </div>
+
+            <!-- Camera Zone (Hidden by default) -->
+            <div class="camera-zone" id="camera-viewport-container" style="display: none;">
+              <video id="camera-stream" autoplay playsinline></video>
+              <div class="camera-overlay">
+                <div class="scan-frame"></div>
+              </div>
+              <button class="btn btn-primary btn-round capture-btn" id="capture-snapshot-btn">
+                <span class="inner-circle"></span>
+              </button>
+            </div>
+
+            <!-- Scanning Status Overlay -->
+            <div class="scanning-overlay" id="scanning-progress-overlay">
+              <div class="laser-scanner"></div>
+              <div class="scanner-status-box">
+                <div class="spinner"></div>
+                <h4 id="scanner-progress-title">AI Processing Image...</h4>
+                <p class="text-secondary" id="scanner-progress-detail">Initializing OCR engine</p>
+              </div>
+            </div>
+
+            <!-- Image Preview Panel -->
+            <div class="preview-panel" id="preview-panel-container" style="display: none;">
+              <img id="scanned-image-preview" src="" alt="Scanned item preview">
+              <div class="preview-actions">
+                <button class="btn btn-secondary btn-small" id="reselect-image-btn">Clear & Retake</button>
+              </div>
+            </div>
+
+            <!-- Mock Demos Box -->
+            <div class="mock-scanning-demos">
+              <h5>Quick Demo presets (Scan Instantly):</h5>
+              <div class="demo-thumbnails">
+                <div class="demo-thumb" data-demo="milk" title="Milk Label">
+                  <div class="thumb-lbl">Fresh Milk</div>
+                  <span class="thumb-badge bg-cyan">Food</span>
+                </div>
+                <div class="demo-thumb" data-demo="amox" title="Amoxicillin Strip">
+                  <div class="thumb-lbl">Amoxicillin</div>
+                  <span class="thumb-badge bg-purple">Medicine</span>
+                </div>
+                <div class="demo-thumb" data-demo="receipt" title="Grocery Receipt">
+                  <div class="thumb-lbl">Receipt Scan</div>
+                  <span class="thumb-badge bg-amber">Multi-Item</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Panel: OCR Raw Text & Form Editor -->
+          <div class="scanner-right card">
+            <div class="card-header">
+              <h3>Verify Extracted Data</h3>
+              <span class="badge badge-cyan" id="ocr-method-indicator">Auto Fill Ready</span>
+            </div>
+
+            <!-- Raw Extracted Text Viewer -->
+            <div class="raw-ocr-viewer">
+              <label class="input-label">Raw Text Extracted (OCR Outputs)</label>
+              <textarea class="textarea-input" id="raw-ocr-textarea" placeholder="AI scan results will show up here..." readonly></textarea>
+            </div>
+
+            <!-- Form Validation -->
+            <form id="scanner-manual-form" class="scanner-form">
+              <div class="form-row">
+                <div class="form-group col-12">
+                  <label class="input-label" for="scan-prod-name">Product Name *</label>
+                  <input type="text" id="scan-prod-name" class="text-input" placeholder="e.g. Organic Whole Milk" required>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group col-6">
+                  <label class="input-label" for="scan-prod-category">Category *</label>
+                  <select id="scan-prod-category" class="select-input" required>
+                    <option value="Food">Food / Beverage</option>
+                    <option value="Medicine">Medicine / Pharma</option>
+                  </select>
+                </div>
+                <div class="form-group col-6">
+                  <label class="input-label" for="scan-prod-expiry">Expiry Date *</label>
+                  <input type="date" id="scan-prod-expiry" class="text-input" required>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group col-4">
+                  <label class="input-label" for="scan-prod-qty">Qty / Packs</label>
+                  <input type="number" id="scan-prod-qty" class="text-input" value="1" min="1" step="any" required>
+                </div>
+                <div class="form-group col-4">
+                  <label class="input-label" for="scan-prod-unit">Unit</label>
+                  <input type="text" id="scan-prod-unit" class="text-input" placeholder="e.g. Liter, Pcs, Strip" value="Units">
+                </div>
+                <div class="form-group col-4">
+                  <label class="input-label" for="scan-prod-rate">Consumption Velocity</label>
+                  <select id="scan-prod-rate" class="select-input">
+                    <option value="0.2">Slow (10+ days)</option>
+                    <option value="0.5" selected>Normal (~4-5 days)</option>
+                    <option value="1.0">Fast (~2-3 days)</option>
+                    <option value="2.0">Immediate (1 day)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group col-12">
+                  <label class="input-label" for="scan-prod-notes">Brand / Storage Notes</label>
+                  <input type="text" id="scan-prod-notes" class="text-input" placeholder="Refrigerate after opening, etc.">
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn-secondary" id="scan-reset-btn">Reset Form</button>
+                <button type="submit" class="btn btn-primary" id="scan-add-btn">Add to Inventory</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: AI KITCHEN & SAFETY -->
+      <section id="view-ai-kitchen" class="content-view">
+        <div class="kitchen-layout">
+          <!-- Left Panel: Ingredients Explorer -->
+          <div class="kitchen-left card">
+            <div class="card-header">
+              <h3>Ingredients Near Expiry</h3>
+              <p class="text-secondary text-small">Items expiring soon that need immediate consumption</p>
+            </div>
+            <div class="expiring-items-checklist" id="kitchen-ingredients-list">
+              <!-- Dynamically populated expiring foods checklist -->
+            </div>
+            <button class="btn btn-cyan btn-glow w-100" id="generate-recipes-btn" style="margin-top: 1.5rem;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-svg">
+                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+              </svg>
+              Find AI Recipe Suggestion
+            </button>
+          </div>
+
+          <!-- Right Panel: Recipes Output & Safety Guidance -->
+          <div class="kitchen-right">
+            <div class="card kitchen-main-card">
+              <div class="card-header">
+                <h3>Recommended Recipes</h3>
+                <span class="badge badge-cyan" id="recipe-ai-badge">Simulated AI Recipe Engine</span>
+              </div>
+              <div class="recipes-display-area" id="recipes-output-container">
+                <div class="empty-state">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="empty-icon">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                  </svg>
+                  <h4>No recipes loaded yet</h4>
+                  <p class="text-secondary">Select soon-to-expire ingredients on the left and click "Find AI Recipe Suggestion" to generate delicious, waste-saving meals.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Medicine Safety Alerts Card -->
+            <div class="card medicine-safety-card">
+              <div class="card-header header-warning">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-amber icon-med-safety">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                </svg>
+                <h3>Medicine Usage & Safety Guidelines</h3>
+              </div>
+              <div class="medicine-safety-content">
+                <div class="safety-tip">
+                  <strong>⚠️ Critical Expiry Rules:</strong> Do not consume expired medicines. Potency drops and chemical compositions can degrade.
+                </div>
+                <div class="safety-tip">
+                  <strong>💡 Donation Policy:</strong> Unused medicines can be donated if: in original sealed packaging, having clear expiry dates visible, and expiring at least 30-45 days from today.
+                </div>
+                <div id="medicine-warnings-box">
+                  <!-- Dynamically listed specific expired/expiring medicines in current stock -->
+                  <p class="text-secondary text-small">No expired or critical medicines found in inventory. Good job!</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: DONATIONS -->
+      <section id="view-donations" class="content-view">
+        <div class="donations-layout">
+          <!-- Left Panel: Eligible Items -->
+          <div class="donation-left card">
+            <div class="card-header">
+              <h3>Eligible Donation Stock</h3>
+              <span class="badge badge-cyan" id="donation-eligible-count">0 Items</span>
+            </div>
+            <p class="text-secondary text-small" style="margin-bottom: 1rem;">
+              Items with sufficient remaining shelf-life (Foods &gt; 7 days, sealed Medicines &gt; 30 days) that you can donate to charity.
+            </p>
+            <div class="eligible-list" id="donation-eligible-list">
+              <!-- Dynamically listed eligible items -->
+            </div>
+          </div>
+
+          <!-- Right Panel: Schedule Pickup and Charity Directory -->
+          <div class="donation-right">
+            <!-- Pickup Scheduler -->
+            <div class="card donation-pickup-card">
+              <h3>Schedule Donation Pickup</h3>
+              <p class="text-secondary text-small">A local courier will collect your items and deliver them to your selected charity center.</p>
+
+              <form id="donation-pickup-form" class="donation-form">
+                <div class="form-row">
+                  <div class="form-group col-12">
+                    <label class="input-label" for="don-org">Select Donation Center *</label>
+                    <select id="don-org" class="select-input" required>
+                      <option value="Community Food Bank">Community Food & Bread Bank (Foods)</option>
+                      <option value="Hope Clinic Pharmacy">Hope Free Clinic Pharmacy Reserve (Medicines)</option>
+                      <option value="Red Cross Pantry">Red Cross Community Resource Pantry (Mixed)</option>
+                      <option value="Green Life Shelter">Green Life Shelter Kitchen (Foods)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label class="input-label" for="don-date">Pickup Date *</label>
+                    <input type="date" id="don-date" class="text-input" required>
+                  </div>
+                  <div class="form-group col-6">
+                    <label class="input-label" for="don-time">Preferred Time Window *</label>
+                    <select id="don-time" class="select-input" required>
+                      <option value="09:00 - 12:00">Morning (9 AM - 12 PM)</option>
+                      <option value="13:00 - 16:00">Afternoon (1 PM - 4 PM)</option>
+                      <option value="17:00 - 19:00">Evening (5 PM - 7 PM)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group col-12">
+                    <label class="input-label" for="don-address">Pickup Address *</label>
+                    <input type="text" id="don-address" class="text-input" placeholder="Enter full address for pickup" required>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary w-100">Schedule Courier Pickup</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Scheduled Pickups Log -->
+            <div class="card scheduled-pickups-card">
+              <h3>Scheduled Courier Pickups</h3>
+              <div class="scheduled-pickups-list" id="scheduled-pickups-container">
+                <!-- Dynamically populated pickup listings -->
+                <div class="empty-state">
+                  <p class="text-secondary text-small">No pickups scheduled yet.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: ANALYTICS -->
+      <section id="view-analytics" class="content-view">
+        <div class="analytics-layout">
+          <!-- Top Row: Big numbers -->
+          <div class="analytics-top-grid">
+            <div class="card analytics-stat">
+              <span class="label">Total Waste Saved</span>
+              <h2 id="anal-total-saved-pct">0%</h2>
+              <p class="subtext">Efficiency of consuming or donating items before expiry.</p>
+            </div>
+            <div class="card analytics-stat">
+              <span class="label">Estimated Carbon Footprint Saved</span>
+              <h2 id="anal-carbon-saved">0 kg CO₂e</h2>
+              <p class="subtext">Estimated greenhouse gas emissions prevented.</p>
+            </div>
+            <div class="card analytics-stat">
+              <span class="label">Financial Loss Prevented</span>
+              <h2 id="anal-cash-saved">$0.00</h2>
+              <p class="subtext">Money saved from avoiding wasted products.</p>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Charts & Consumption Velocity -->
+          <div class="analytics-charts-grid">
+            <!-- Left Chart Card -->
+            <div class="card chart-card">
+              <h3>Consumption Pattern Analysis</h3>
+              <p class="text-secondary text-small" style="margin-bottom: 1rem;">Comparison of actual consumption velocity vs. remaining product shelf-life.</p>
+              <div class="velocity-analytics-list" id="analytics-velocity-list">
+                <!-- Dynamically listed item velocity reports -->
+                <div class="empty-state">
+                  <p class="text-secondary">Load mock data or scan products to view consumption patterns.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Chart Card -->
+            <div class="card chart-card">
+              <h3>Inventory Distribution</h3>
+              <p class="text-secondary text-small" style="margin-bottom: 1.5rem;">Ratio of stock categories and critical statuses.</p>
+              
+              <div class="custom-chart-bar-container">
+                <span class="chart-label">Food Items</span>
+                <div class="bar-track">
+                  <div class="bar-fill bg-cyan" id="chart-food-bar" style="width: 0%;"></div>
+                </div>
+                <span class="chart-val" id="chart-food-val">0 Items (0%)</span>
+              </div>
+
+              <div class="custom-chart-bar-container">
+                <span class="chart-label">Medicine Items</span>
+                <div class="bar-track">
+                  <div class="bar-fill bg-purple" id="chart-medicine-bar" style="width: 0%;"></div>
+                </div>
+                <span class="chart-val" id="chart-medicine-val">0 Items (0%)</span>
+              </div>
+
+              <div class="custom-chart-bar-container">
+                <span class="chart-label">Expired Stock Ratio</span>
+                <div class="bar-track">
+                  <div class="bar-fill bg-rose" id="chart-expired-bar" style="width: 0%;"></div>
+                </div>
+                <span class="chart-val" id="chart-expired-val">0 Items (0%)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: SETTINGS -->
+      <section id="view-settings" class="content-view">
+        <div class="settings-container card">
+          <h3>Application Configuration</h3>
+          <p class="text-secondary text-small" style="margin-bottom: 2rem;">Adjust AI backend engines, configure Gemini model credentials, and manage notification permissions.</p>
+
+          <div class="settings-form">
+            <!-- Section: Gemini API Key -->
+            <div class="settings-section">
+              <h4>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="section-icon text-cyan">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                </svg>
+                Google Gemini Vision AI Integration (Optional)
+              </h4>
+              <p class="text-secondary text-small">
+                Input your Google AI Studio Gemini API Key. This enables advanced multi-modal image intelligence: when you upload any image (grocery receipt, juice box label, pill bottle, packaging), a Gemini model (gemini-2.5-flash) will read it directly in your browser, perform precise parsing, and extract product labels, expiry dates, quantities, and categories.
+              </p>
+              <div class="form-group" style="margin-top: 1rem;">
+                <label class="input-label" for="settings-gemini-key">Gemini API Key</label>
+                <div class="input-button-group">
+                  <input type="password" id="settings-gemini-key" class="text-input" placeholder="Paste your AI Studio Key here...">
+                  <button class="btn btn-primary" id="save-api-key-btn">Save Key</button>
+                </div>
+                <p class="text-secondary text-micro" style="margin-top: 0.25rem;">
+                  Your key is stored only locally in your browser's <code>localStorage</code> and sent directly to Google's API server.
+                </p>
+              </div>
+            </div>
+
+            <!-- Section: Notification Alerts -->
+            <div class="settings-section">
+              <h4>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="section-icon text-amber">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                Smart Notifications & Warnings
+              </h4>
+              <p class="text-secondary text-small">Configure threshold windows for warning alerts.</p>
+              
+              <div class="form-row" style="margin-top: 1rem;">
+                <div class="form-group col-6">
+                  <label class="input-label" for="warn-food-days">Food warning threshold</label>
+                  <select id="warn-food-days" class="select-input">
+                    <option value="2">2 Days before expiry</option>
+                    <option value="3">3 Days before expiry</option>
+                    <option value="5">5 Days before expiry</option>
+                    <option value="7" selected>7 Days before expiry</option>
+                  </select>
+                </div>
+                <div class="form-group col-6">
+                  <label class="input-label" for="warn-medicine-days">Medicine warning threshold</label>
+                  <select id="warn-medicine-days" class="select-input">
+                    <option value="15">15 Days before expiry</option>
+                    <option value="30" selected>30 Days before expiry</option>
+                    <option value="60">60 Days before expiry</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div class="toggle-group" style="margin-top: 1.5rem;">
+                <label class="checkbox-container">
+                  <input type="checkbox" id="enable-browser-notifications">
+                  <span class="checkmark"></span>
+                  Enable Browser Push Notifications (HTML5 Web Notifications API)
+                </label>
+              </div>
+            </div>
+
+            <!-- Section: System Reset / Backup -->
+            <div class="settings-section">
+              <h4>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="section-icon text-rose">
+                  <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+                Danger Zone
+              </h4>
+              <p class="text-secondary text-small">Reset the inventory database or wipe local preferences.</p>
+              <div class="danger-actions" style="margin-top: 1rem;">
+                <button class="btn btn-danger" id="clear-all-data-btn">Clear All Local Storage Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Main JavaScript File -->
+  <script src="app.js"></script>
+</body>
+</html>
